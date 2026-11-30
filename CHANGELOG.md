@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.38.0] - 2026-11-30
+
+### Changed
+- Updated `scripts/wind_down.py` (sha256 `e8342db21bed9c89ad1f3d76780b46b0b633e8d0cc59ed045790dcbf9b97050d`) to absorb the verified health-check denominator (`checks_total` excluding skipped checks, reported separately as `checks_skipped`), Markdown pending-work serialization, and UTC-offset session start-time handling while retaining the v3.37 health timeout and process-group cleanup.
+- Advanced the template's framework identity, manifest, governance headers and migration history from v3.37.1 to v3.38.0.
+
+For framework and migration-kit changes, see the [core v3.38.0 release notes](https://github.com/aget-framework/aget/blob/v3.38.0/release-notes/v3.38.0.md).
+
+## [3.37.1] - 2026-11-04
+
+### Changed
+- Advanced the template's framework identity and migration history to v3.37.1. No template content changes: the fix in this patch (the migration kit's release-age default is now 0) is in the core framework's migration kit, which is not part of a template.
+- Updated the template's version strings (configuration headers, governance documents, manifest and identity line) to 3.37.1.
+
 ## [3.37.0] - 2026-10-17
 
 ### Changed
