@@ -60,6 +60,8 @@ test_*.py  # Test files should be in tests/
 
 # Claude Code user settings (not versioned)
 .claude/settings.json
+# the capture hook wiring is versioned (v3.39.0)
+!.claude/settings.json
 .claude/statsig/
 .claude/todos/
 .claude/chat/

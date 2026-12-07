@@ -2,7 +2,7 @@
 
 > Assess risks and provide recommendations with evidence-based guidance
 
-**Version**: v3.38.0 | **Archetype**: Advisor | **Skills**: 40 installed; 29 required universal
+**Version**: v3.39.0 | **Archetype**: Advisor | **Skills**: 41 installed; 29 required universal
 
 ---
 
@@ -114,9 +114,9 @@ Skills are provided by the template. Agents and rules directories are scaffolded
 
 | Attribute | Value |
 |-----------|-------|
-| **Framework** | [AGET v3.38.0](https://github.com/aget-framework/aget) |
+| **Framework** | [AGET v3.39.0](https://github.com/aget-framework/aget) |
 | **Archetype** | Advisor |
-| **Skills** | 40 installed (29 required universal + 11 additional); see `.claude/skills/` |
+| **Skills** | 41 installed (29 required universal + 12 additional); see `.claude/skills/` |
 | **Ontology** | 6 concepts, 2 clusters |
 | **License** | Apache 2.0 |
 
@@ -142,4 +142,4 @@ Skills are provided by the template. Agents and rules directories are scaffolded
 
 **AGET Framework** | Apache 2.0 | [Issues](https://github.com/aget-framework/aget/issues)
 
-AGET version: 3.38.0
+AGET version: 3.39.0
