@@ -1,8 +1,8 @@
 {
-  "aget_version": "3.39.1",
+  "aget_version": "3.40.0",
   "manifest_version": "3.0",
   "created": "2025-10-10",
-  "updated": "2026-12-18",
+  "updated": "2026-12-22",
   "template": "advisor",
   "agent_name": "template-advisor-aget",
   "instance_type": "template",
@@ -92,6 +92,7 @@
     "v3.37.0 -> v3.37.1: 2026-11-04",
     "v3.37.1 -> v3.38.0: 2026-11-30",
     "v3.38.0 -> v3.39.0: 2026-12-07",
-    "v3.39.0 -> v3.39.1: 2026-12-18 (patch: three script fixes, no new capability)"
+    "v3.39.0 -> v3.39.1: 2026-12-18 (patch: three script fixes, no new capability)",
+    "v3.39.1 -> v3.40.0: 2026-12-22 (minor: hardening)"
   ]
 }

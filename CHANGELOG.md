@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.40.0] - 2026-12-22
+
+### Fixed
+
+- `scripts/fleet_scope.py`: the MD5 file fingerprint is marked `usedforsecurity=False`, so Bandit rule B324 no longer reports it. The fingerprint value is unchanged.
+- `scripts/sync_checker.py`: the same mark on its two MD5 file fingerprints.
+
+### Changed
+
+- Advanced the template's framework version from v3.39.1 to v3.40.0.
+
+No breaking change. For framework changes, see the [core v3.40.0 release notes](https://github.com/aget-framework/aget/blob/v3.40.0/release-notes/v3.40.0.md).
+
 ## [3.39.1] - 2026-12-18
 
 ### Fixed

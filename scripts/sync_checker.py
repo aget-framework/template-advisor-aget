@@ -43,9 +43,9 @@ def check_fundamental_files() -> List[str]:
         if aget_file.exists():
             # Compare hashes
             with open(aget_file, 'rb') as f:
-                aget_hash = hashlib.md5(f.read()).hexdigest()
+                aget_hash = hashlib.md5(f.read(), usedforsecurity=False).hexdigest()
             with open(local_file, 'rb') as f:
-                local_hash = hashlib.md5(f.read()).hexdigest()
+                local_hash = hashlib.md5(f.read(), usedforsecurity=False).hexdigest()
 
             if aget_hash != local_hash:
                 issues.append(f"Diverged fundamental: {file_path}")
