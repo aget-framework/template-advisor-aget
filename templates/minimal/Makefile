@@ -23,8 +23,8 @@ s: status
 help:
 	@echo "Available commands:"
 	@echo "  make wake       - Start session (wake up protocol)"
-	@echo "  make wind-down  - End session (save state and commit)"
-	@echo "  make sign-off   - Quick commit and push"
+	@echo "  make wind-down  - End session (commit the staged files, save state)"
+	@echo "  make sign-off   - Commit the staged files and push them"
 	@echo "  make status     - Show session status"
 	@echo ""
 	@echo "Shortcuts:"

@@ -3,6 +3,7 @@
 Implements: L468 (Session Script Re-entrancy Guard)
 """
 
+import re
 import subprocess
 import json
 from pathlib import Path
@@ -10,6 +11,69 @@ from datetime import datetime
 
 DESCRIPTION = "Save work with commit and session notes"
 CATEGORY = "session"
+
+# The same block stands in every session script, because each one also has to work when it is copied alone
+KEY_FILE = re.compile(r'(^|/)([^/]*\.env(\.[^/]*)?|\.env[^/]*|[^/]*\.pem|credentials\.json|\.netrc|id_(rsa|dsa|ecdsa|ed25519))(/|$)', re.I)
+# What the session scripts write themselves: no reason to warn anybody
+OWN_FILES = ['**/.session_state.json', '**/.session_state.backup', '**/.session_config.json', '**/.aget/.wind_down*']
+# Notes, written by the scripts or by the person: always named, but no warning
+NOTE_FILE = re.compile(r'(^|/)(SESSION_NOTES/(.*/)?|sessions/)session_[^/]*\.md$', re.I)
+
+
+def git(*args, cwd=None):
+    """Exit code and output of one git call; a file name may hold any character"""
+    try:
+        r = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, errors='replace', timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return 1, ''
+    return r.returncode, r.stdout
+
+
+def staged_files(cwd=None):
+    """Names of the staged files, or None when git cannot tell"""
+    code, out = git('diff', '--cached', '--name-only', '--no-renames', '-z', cwd=cwd)
+    return None if code else out.split('\0')[:-1]
+
+
+def is_key_file(name):
+    """A file that by its name holds a password or a private key"""
+    return bool(KEY_FILE.search(name)) and not name.lower().endswith(('.example', '.sample', '.template'))
+
+
+def short_list(names):
+    """At most twenty names, and how many more there are"""
+    return ', '.join(names[:20]) + (f" and {len(names) - 20} more" if len(names) > 20 else '')
+
+
+def say_left_behind(cwd=None):
+    """Name the person's changes that are in no commit. True when there are any, None when they are only session notes."""
+    where = ['--', ':(top)', *[f':(top,exclude,glob){p}' for p in OWN_FILES]]
+    code, out = git('status', '--porcelain', '-z', '--no-renames', *where, cwd=cwd)
+    if code:
+        print("⚠ Cannot read which files are not committed; run git status")
+        return True
+    # git names a new folder as one entry; look inside, so that a key file in it is named too
+    new = git('ls-files', '-z', '--others', '--exclude-standard', '--full-name', *where, cwd=cwd)[1].split('\0')
+    top = git('rev-parse', '--show-prefix', cwd=cwd)[1].strip() and ':/'
+    keys, notes, others = [], [], []
+    for name in [row[3:] for row in out.split('\0') if row]:
+        inside = [f for f in new if f and f.startswith(name)] if name.endswith('/') else []
+        inside = inside or [name]
+        keys += [f for f in inside if is_key_file(f)]
+        rest = [f for f in inside if not is_key_file(f)]
+        if rest and all(NOTE_FILE.search(f) for f in rest):
+            notes += rest
+        elif rest:
+            others.append(top + name)
+    if others:
+        print(f"⚠ Not committed, only on this disk: {short_list(others)}")
+        print("  To commit: git add <file>, then run this again")
+    if keys:
+        print(f"⚠ Not committed, and best kept out of Git: {short_list(keys)}")
+    if notes:
+        print(f"  Session notes, not committed: {short_list(notes)}")
+    return True if others or keys else None if notes else False
+
 
 # L468: Session guard for re-entrancy protection
 _guard = None
@@ -39,8 +103,7 @@ def apply(dry_run=False, force=False):
 
     if dry_run:
         print("  Would perform:")
-        print("    - Git add all changes")
-        print("    - Commit with timestamp")
+        print("    - Commit the files you staged, with timestamp")
         print("    - Create session notes")
         print("    - Update session state")
         return True
@@ -83,7 +146,8 @@ def apply(dry_run=False, force=False):
             ["git", "status", "--porcelain"],
             capture_output=True,
             text=True,
-            timeout=2,
+            errors="replace",
+            timeout=30,
             cwd=git_root,
         )
 
@@ -94,16 +158,12 @@ def apply(dry_run=False, force=False):
         if result.stdout.strip():
             print("📝 Found uncommitted changes")
 
-            # Add all changes
-            add_result = subprocess.run(
-                ["git", "add", "-A"], capture_output=True, text=True, cwd=git_root
-            )
-
-            if add_result.returncode != 0:
-                print("✗ Failed to stage changes")
-                return False
-
-            # Commit changes
+        # Commit only what the person staged; never add a file for them
+        staged = staged_files(git_root)
+        if staged is None:
+            print("✗ Cannot read what is staged; run git status")
+            return False
+        if staged:
             commit_msg = f"Session save: {timestamp}"
             commit_result = subprocess.run(
                 ["git", "commit", "-m", commit_msg],
@@ -125,12 +185,13 @@ def apply(dry_run=False, force=False):
                     if sha_result.returncode == 0
                     else "unknown"
                 )
-                print(f"✅ Committed changes: {sha}")
+                print(f"✅ Committed {sha}: {', '.join(staged)}")
             else:
-                print("✗ Failed to commit")
+                print("✗ Failed to commit; run git commit to see why")
                 return False
-        else:
-            print("✅ No changes to commit")
+        left = say_left_behind()
+        if not staged and left is not None:
+            print("⚠️ Nothing committed: no files are staged" if left else "✅ No changes to commit")
 
         # Create session notes
         notes_dir = cwd / "sessions"
@@ -177,14 +238,16 @@ def apply(dry_run=False, force=False):
             except Exception:
                 pass
 
-        print("\n✅ Session saved successfully")
-        print("   • Changes committed")
+        print("\n⚠️ Session notes saved; not all your changes are committed" if left
+              else "\n✅ Session saved successfully")
+        if staged:
+            print("   • Staged files committed")
         print("   • Notes created")
         print("   • State updated")
         print("=" * 60)
 
-        # L468: Record successful invocation
-        if guard:
+        # L468: Record successful invocation. With changes left over, the second run this script asks for must not be blocked
+        if guard and not left:
             guard.record_invocation()
 
         return True

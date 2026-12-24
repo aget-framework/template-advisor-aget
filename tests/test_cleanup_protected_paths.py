@@ -13,21 +13,20 @@ from patterns.housekeeping import cleanup  # noqa: E402
 
 # Each path matches a cleanup pattern, and each lies in something the README protects.
 PROTECTED = [
-    ".git/refs/heads/build/feature",      # the branch build/feature: deleting the folder loses the branch
-    ".git/hooks/pre-commit.bak",
-    ".env.bak",
-    ".env~",
-    ".env-backup.bak",
-    "node_modules/left-pad/dist/index.js",
+    ".git/refs/heads/htmlcov/feature",    # the branch htmlcov/feature: deleting the folder loses the branch
+    ".git/hooks/pre-commit.pyc",
+    ".env.pyc",
+    ".env-backup.pyc",
+    "node_modules/left-pad/.cache/index.js",
     "venv/lib/site-packages/pkg/__pycache__/mod.pyc",
-    ".venv/lib/notes.old",
+    ".venv/lib/notes.pyc",
     "tooling/lib/mod.pyc",                # a virtual environment under another name
-    "data/out/results.csv",
-    "sessions/2026-01-01.log",
-    ".aget/evolution/lesson.bak",
+    "data/htmlcov/results.csv",
+    "sessions/2026-01-01.pyc",
+    ".aget/evolution/lesson.pyc",
 ]
 # These match a pattern and are not protected.
-ORDINARY = ["src/__pycache__/mod.pyc", "build/lib/mod.py", "notes.tmp", "docs/old.bak"]
+ORDINARY = ["src/__pycache__/mod.pyc", "htmlcov/index.html", "lib/old.pyc"]
 
 
 def make_project(root):
@@ -55,8 +54,8 @@ class TestCleanupProtectedPaths(unittest.TestCase):
         self.assertEqual([rel for rel in PROTECTED if not (root / rel).exists()], [], "protected paths were deleted")
 
     def test_a_matched_folder_holding_protected_content_is_kept(self):
-        inside = ["out/data/results.csv", "build/sessions/notes.md", "dist/node_modules/pkg/index.js",
-                  "Data/run.log", "Sessions/old.bak", "coverage/Knowledge/plan.txt"]
+        inside = ["htmlcov/data/results.csv", ".tox/sessions/notes.md", ".cache/node_modules/pkg/index.js",
+                  "Data/run.pyc", "Sessions/old.pyc", ".mypy_cache/Knowledge/plan.txt"]
         root, _ = self.clean(extra=inside)
         self.assertEqual([rel for rel in inside if not (root / rel).exists()], [], "protected content was deleted")
 
@@ -67,8 +66,8 @@ class TestCleanupProtectedPaths(unittest.TestCase):
         self.assertEqual(result["status"], "cleaned")
 
     def test_a_matching_folder_that_holds_a_repository_or_env_file_is_kept(self):
-        root, _ = self.clean(["dist/vendored/.git/HEAD", "htmlcov/.env"])
-        self.assertTrue((root / "dist/vendored/.git/HEAD").exists())
+        root, _ = self.clean([".cache/vendored/.git/HEAD", "htmlcov/.env"])
+        self.assertTrue((root / ".cache/vendored/.git/HEAD").exists())
         self.assertTrue((root / "htmlcov/.env").exists())
 
     def test_readme_and_code_name_the_same_folders(self):

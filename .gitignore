@@ -68,3 +68,19 @@ test_*.py  # Test files should be in tests/
 # .claude/skills/ IS versioned
 *.pyc
 sessions/
+
+# Secrets: never commit
+.env
+
+# Keys, and settings that hold private commands (the permission tool keeps backups beside them)
+.envrc
+*.pem
+id_rsa
+id_ed25519
+credentials.json
+.claude/settings.local.json*
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.claude/settings.local.json.template

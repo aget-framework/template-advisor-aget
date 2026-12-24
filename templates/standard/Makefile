@@ -11,10 +11,10 @@ help: ## Show available commands
 wake: ## Initialize session
 	@python3 scripts/session_protocol.py wake
 
-wind-down: ## Save session state
+wind-down: ## Commit the staged files, save session state
 	@python3 scripts/session_protocol.py wind-down
 
-sign-off: ## Commit and push
+sign-off: ## Commit the staged files and push them
 	@python3 scripts/session_protocol.py sign-off
 
 test: ## Run tests

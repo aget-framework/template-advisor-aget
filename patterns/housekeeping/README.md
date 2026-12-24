@@ -13,7 +13,10 @@ Patterns for maintaining clean, organized, and healthy codebases.
 - Clean `.pyc` and `.pyo` files
 - Remove `.DS_Store` files
 - Clear temporary test artifacts
-- Clean build directories
+
+`cleanup.py` deletes only what a tool makes again, and prints every path first. It never deletes logs, backup or
+temporary files (`*.log`, `*.bak`, `*.backup`, `*.old`, `*.tmp`), editor settings, or folders named `build`, `dist`
+or `out`: a person may have written or kept those. Delete them yourself.
 
 ### spring_clean
 **Trigger**: "spring clean"

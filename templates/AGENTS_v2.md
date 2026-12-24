@@ -69,8 +69,8 @@ If you haven't read AGENTS_AGET.md yet, here's what you're missing:
 
 ### Session Management
 - "wake up" → Initialize session with status
-- "wind down" → Save work and create notes
-- "sign off" → Quick save and push
+- "wind down" → Commit the staged files and create notes
+- "sign off" → Commit the staged files and push them
 
 ### Housekeeping
 - "tidy up" → Clean temporary files

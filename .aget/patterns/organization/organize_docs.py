@@ -125,9 +125,14 @@ class DocumentOrganizer:
         return self.manifest_file
 
     def backup_file(self, file: Path) -> Path:
-        """Create a backup of a file before moving"""
-        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        """Create a backup of a file before moving. The name stays the same under a numbered folder:
+        a new name would slip past the patterns in .gitignore"""
         backup_path = self.backup_dir / file.name
+        n = 2
+        while backup_path.exists() or backup_path.is_symlink():
+            backup_path = self.backup_dir / str(n) / file.name
+            n += 1
+        backup_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(file, backup_path)
         return backup_path
 
@@ -150,6 +155,9 @@ class DocumentOrganizer:
         print("\nFiles to organize:")
         for file in categorized['move']:
             category, target = self.determine_target(file)
+            if target.exists() or target.is_symlink():
+                print(f"  Not moved: {file.name} ({target.relative_to(self.root)} already exists)")
+                continue
             moves.append({
                 'source': str(file),
                 'target': str(target),
@@ -169,7 +177,9 @@ class DocumentOrganizer:
                 # Move file
                 shutil.move(str(file), str(target))
 
-        if not dry_run:
+        if not dry_run and not moves:
+            print("\nNothing was moved")
+        elif not dry_run:
             # Create manifest for rollback
             self.create_manifest(moves)
             print(f"\n✅ Moved {len(moves)} files")
@@ -195,15 +205,24 @@ class DocumentOrganizer:
 
         print(f"🔄 Rolling back {len(manifest['moves'])} moves from {manifest['timestamp']}")
 
+        left = []
         for move in manifest['moves']:
             source = Path(move['target'])
             target = Path(move['source'])
 
-            if source.exists():
+            if source.exists() and (target.exists() or target.is_symlink()):
+                print(f"  Not moved back: {source.relative_to(self.root)} ({target.name} exists again in the root)")
+                left.append(move)
+            elif source.exists():
                 print(f"  ↩️  {source.relative_to(self.root)} → {target.name}")
                 shutil.move(str(source), str(target))
             else:
                 print(f"  ⚠️  {source.relative_to(self.root)} not found, skipping")
+
+        if left:
+            self.create_manifest(left)
+            print(f"⚠️  {len(left)} file(s) not moved back; rename the root file and run --rollback again")
+            return False
 
         # Remove manifest after successful rollback
         self.manifest_file.unlink()
@@ -253,7 +272,7 @@ def main():
     else:
         result = organizer.execute_moves(dry_run=args.dry_run)
 
-        if args.execute:
+        if args.execute and result['moved']:
             print("\n📋 Next steps:")
             print("1. Update any broken links in remaining files")
             print("2. Test that documentation is still accessible")

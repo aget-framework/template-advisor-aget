@@ -20,14 +20,14 @@ When user says "hey", "wake up", or "wake":
 ### Save Work (Wind Down Protocol)
 When user says "save work", "wind down", or "wind":
 1. Run: `python3 scripts/aget_session_protocol.py wind-down`
-2. This commits changes, creates session notes, runs tests
-3. Reports "Session preserved."
+2. This commits only the files staged with `git add`, creates session notes, runs tests; everything else stays on this computer only
+3. Report the script's warnings word for word, then "Session preserved."
 
 ### End Session (Sign Off Protocol)
 When user says "all done", "sync up", "sign off", or "sign":
 1. Run: `python3 scripts/aget_session_protocol.py sign-off`
-2. This does quick commit and push
-3. Reports "Signed off."
+2. This commits only the files staged with `git add` and pushes them; everything else stays on this computer only
+3. Report the script's warnings word for word, then "Signed off."
 
 ## Housekeeping Protocols
 

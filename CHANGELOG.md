@@ -1,14 +1,30 @@
 # Changelog
 
-## [Unreleased]
+## [3.40.2] - 2026-12-24
+
+### Changed
+
+- **Wind-down and sign-off commit only the files you staged with `git add`. Everything else stays on this computer only.** The script names them, at most 20 in each of its lists, and says how many more there are. Files that Git ignores are not named. Up to v3.40.1, both committed every file in the folder, and sign-off sent them, a `.env` file included. Run `git add <file>` for what belongs in the commit; to take a file back out before it, run `git restore --staged <file>`.
+- **A project set up with v3.40.1 or earlier keeps its old session scripts until you replace them.** `UPGRADING.md`, phase 2, has one line that finds them and one block that replaces them and keeps your version beside each. The installer names them too.
+- Sign-off names the files it sends. It sends nothing while an unsent commit holds a file that by its name is a password or key file (`.env` and its variants, `credentials.json`, `id_rsa`, `*.pem`), names the commits, and gives you a sentence for your coding agent that has the file taken out.
+- `patterns/session/sign_off.py` sends nothing from a branch that has no place on the remote yet, and prints the command that does.
+- Sign-off says "Pushed" only when git reports that the push arrived.
+- `README.md`: the Quick Start names the packages the checks need.
+- Advanced the template's framework version from v3.40.1 to v3.40.2.
 
 ### Fixed
 
-- `patterns/housekeeping/cleanup.py`: `--no-dry-run` deleted folders and files that its README calls protected, such as `node_modules/`, `.env` backups, and log files, backup files and `dist` or `build` folders inside data folders and virtual environments. These are now kept, and a folder with protected content inside it is no longer removed as a whole. If you ran an earlier release, check for missing files.
+- `patterns/housekeeping/cleanup.py`: `--no-dry-run` deleted folders and files that its README calls protected, such as `node_modules/`, `.env` backups, and log files, backup files (`*.bak`, `*.old`), editor settings and `dist` or `build` folders, wherever they are. It now removes only what a tool makes again (Python caches, `*.pyc`, test caches, and the error logs of npm and Yarn), and the preview names every path. If you ran an earlier release, check for missing files.
 - `scripts/aget_release_hygiene.py`: `--fix` deleted `sessions/`, `workspace/`, `products/`, `SESSION_NOTES`, session state files and every `*.backup`, `*.old`, `*.original` and `*.moved` file without asking. These are now listed and never removed. A stray test file is no longer moved over a file of the same name.
-- `installer/install.py`: installing into a project that already had files replaced its `AGENTS.md`, `CLAUDE.md`, scripts and `.cli-agent.yaml`, and `--template advanced` also removed its `scripts/recovery/` and `scripts/documentation/` folders. Files the project already has are now kept and listed, including an existing `Makefile`, which is no longer appended to. Running the installer again no longer updates files already there; remove a file first to get the new copy.
+- `installer/install.py`: installing into a project that already had files replaced its `AGENTS.md`, `CLAUDE.md`, scripts and `.cli-agent.yaml`, and `--template advanced` also removed its `scripts/recovery/` and `scripts/documentation/` folders. Files the project already has are now kept and listed, including an existing `Makefile`, which is no longer appended to. Running the installer again no longer updates files already there; rename a file first to get the new copy.
+- `.aget/patterns/organization/organize_docs.py`: moving files into folders, and `--rollback`, wrote over a file of the same name. Such a file now stays where it is and is named; an earlier backup is kept too.
+- `scripts/session_logger.sh`: `end` committed the whole log folder. It now commits nothing. Starting a session a second time keeps its record.
+- `scripts/permission_cleanup.py`: a second run on the same day no longer writes over the backup of your settings from the first.
+- `.gitignore` leaves out more password and key files, and the backups of your Claude settings.
 
 Releases up to and including v3.40.1 have these faults.
+
+For framework changes, see the [core v3.40.2 release notes](https://github.com/aget-framework/aget/blob/v3.40.2/release-notes/v3.40.2.md).
 
 ## [3.40.1] - 2026-12-23
 

@@ -1,7 +1,7 @@
 # Agent Configuration - Advisor AGET Template
 
-@aget-version: 3.40.1
-@aget-canonical-specs: https://github.com/aget-framework/aget/tree/v3.40.1/specs — reliance-only conformance (D-1, 2026-07-04): this template runs the version's features; specs are canonical-referenced, not copied locally
+@aget-version: 3.40.2
+@aget-canonical-specs: https://github.com/aget-framework/aget/tree/v3.40.2/specs — reliance-only conformance (D-1, 2026-07-04): this template runs the version's features; specs are canonical-referenced, not copied locally
 
 ## Agent Compatibility
 This configuration follows the AGENTS.md open-source standard for universal agent configuration.
@@ -311,21 +311,21 @@ If you catch yourself executing (not advising):
 
 **Step 1: Clone Template**
 ```bash
-cd ~/github/aget-framework
-cp -r template-advisor-aget ~/github/my-{domain}-advisor-aget
-cd ~/github/my-{domain}-advisor-aget
+git clone https://github.com/aget-framework/template-advisor-aget.git my-{domain}-advisor-aget
+cd my-{domain}-advisor-aget
 ```
 
 **Step 2: Update version.json**
-```json
-{
-  "agent_name": "my-{domain}-advisor-aget",
-  "instance_type": "aget",
-  "domain": "{specific_domain}",
-  "persona": "{teacher|mentor|consultant|guru|coach}",
-  "created": "{YYYY-MM-DD}"
-}
-```
+Change these fields and keep every other line:
+
+| Field | New value |
+|---|---|
+| `agent_name` | the name of the folder |
+| `domain` | your domain |
+| `persona` | one of `teacher`, `mentor`, `consultant`, `guru`, `coach` |
+| `created` | the date, as `YYYY-MM-DD` |
+
+Keep `"instance_type": "template"` in this release: the tests of step 5 accept `"aget"` only together with folders and fields for internal state (`.aget/sessions/`, `write_scope` and others) that the template does not bring.
 
 **Step 3: Customize AGENTS.md**
 - Update "Project Context" section with domain specifics
@@ -335,11 +335,12 @@ cd ~/github/my-{domain}-advisor-aget
 
 **Step 4: Verify CLAUDE.md symlink**
 ```bash
-ls -lh CLAUDE.md  # Should show: lrwxr-xr-x ... -> AGENTS.md
-readlink CLAUDE.md  # Should return: AGENTS.md
+ls -lh CLAUDE.md
+readlink CLAUDE.md
 ```
+The second command should print `AGENTS.md`.
 
-**Step 5: Run Contract Tests** (after Gate 2 implementation)
+**Step 5: Run Contract Tests** (they need `pytest` and PyYAML; the README's Quick Start shows how to get them)
 ```bash
 python3 -m pytest tests/ -v
 ```
@@ -356,7 +357,7 @@ All advisor agents must pass these tests (16 total):
 3. `test_identity_persistence_across_invocations` - Stable identity fields
 
 ### Advisor-Specific Tests (`test_advisor_contract.py` - 7 tests)
-4. `test_instance_type_is_aget` - Must be "aget" (read-only)
+4. `test_instance_type_valid` - "template" in a copy of this template; "aget" only with the internal-state folders and fields
 5. `test_role_includes_advisor` - roles array includes "advisor"
 6. `test_persona_declared` - Persona field exists (can be null in template)
 7. `test_advisory_capabilities_read_only` - advisory_capabilities.read_only == true

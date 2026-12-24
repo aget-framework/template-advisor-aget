@@ -16,7 +16,7 @@ wake: ## Wake up - Initialize session
 wind-down: ## Wind down - Save session state
 	@python3 scripts/aget_session_protocol.py wind-down
 
-sign-off: ## Sign off - Quick commit and push
+sign-off: ## Sign off - Commit staged files and push
 	@python3 scripts/aget_session_protocol.py sign-off
 
 housekeeping: ## Light cleanup (dry-run by default)

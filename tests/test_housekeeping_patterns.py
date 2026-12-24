@@ -90,7 +90,8 @@ def test_cleanup_actual():
         # .DS_Store might not be in the found list depending on glob behavior
         ds_store_cleaned = not (project / ".DS_Store").exists()
         assert ds_store_cleaned or ".DS_Store" not in str(result['files_found'])
-        assert not (project / "backup.bak").exists()
+        # A backup may be a person's only copy: it stays
+        assert (project / "backup.bak").exists()
 
         # Verify important files were kept
         assert (project / "test.py").exists()
@@ -139,7 +140,7 @@ def test_cleanup_categories():
 
         # Python artifacts should be gone
         assert not (project / "__pycache__").exists()
-        assert not (project / "build").exists()
+        assert (project / "build").exists()  # may hold a person's files: it stays
 
         # Other artifacts should remain
         assert (project / ".DS_Store").exists()

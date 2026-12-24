@@ -7,22 +7,19 @@ Thank you for your interest in contributing! This project uses its own patterns 
 1. Fork and clone the repository
 2. Tell your CLI agent: "hey"
 3. Make your changes
-4. Tell your CLI agent: "save work"
+4. Stage your files with `git add`, then tell your CLI agent: "save work"
 5. Submit a pull request
 
 ## Development Setup
 
+Fork the repository on GitHub, then clone your fork (`YOUR_USERNAME` is your GitHub name):
+
 ```bash
-# Clone your fork
-git clone https://github.com/YOUR_USERNAME/aget-cli-agent-template
-cd aget-cli-agent-template
-
-# Install the patterns in the project itself (dogfooding)
-python3 installer/install.py . --template standard
-
-# Start developing
-# Tell your CLI agent: "hey"
+git clone https://github.com/YOUR_USERNAME/template-advisor-aget
+cd template-advisor-aget
 ```
+
+The patterns are already in the repository. Tell your CLI agent: "hey"
 
 ## Code of Conduct
 

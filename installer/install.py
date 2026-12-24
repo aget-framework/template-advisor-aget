@@ -4,6 +4,8 @@ CLI Agent Template Installer
 Installs patterns and templates into target projects
 """
 
+import os
+import re
 import sys
 import shutil
 import argparse
@@ -20,6 +22,7 @@ class TemplateInstaller:
         self.template = template
         self.dry_run = dry_run
         self.installed = []
+        self.differs = []  # kept files that are not this release's copy
         self.written = set()  # files this run created; only these may be replaced or appended to
 
     def install(self):
@@ -148,6 +151,9 @@ class TemplateInstaller:
 
         if (target.exists() or target.is_symlink()) and target not in self.written:
             hint = f" (the template's copy is {source.relative_to(self.source)})" if merge else ""
+            if not merge and not customize and target.is_file() and target.read_bytes() != source.read_bytes():
+                hint = "; it differs from this release's copy. To get that one, rename yours and run this again"
+                self.differs.append(str(target.relative_to(self.target)))
             print(f"  Kept yours, not replaced: {target.relative_to(self.target.parent)}{hint}")
             return
 
@@ -286,9 +292,24 @@ class TemplateInstaller:
         print(f"\n{action} configuration: .cli-agent.yaml")
 
         if not self.dry_run:
-            import yaml
+            try:
+                import yaml
+            except ImportError:
+                print("  Skipped: PyYAML is not installed. Install it and run this again: python3 -m pip install pyyaml")
+                return
             with open(config_path, 'w') as f:
                 yaml.dump(config, f, default_flow_style=False)
+
+    def old_session_scripts(self):
+        """Scripts here that still add every file. Found by content: each way to set a project up used other names."""
+        found = set()
+        for top in (self.target, self.target / 'scripts'):  # scripts/ may be a link to another folder
+            for folder, subfolders, files in os.walk(top):
+                subfolders[:] = [s for s in subfolders if s not in ('.git', 'tests', 'node_modules', 'venv', '.venv')]
+                for path in (Path(folder) / name for name in files if name.endswith('.py')):
+                    if path.is_file() and re.search(r'add[^a-z]+-A', path.read_text(errors='replace')):
+                        found.add(path.resolve())
+        return sorted(str(p.relative_to(self.target)) if self.target in p.parents else str(p) for p in found)
 
     def report(self):
         """Report installation summary"""
@@ -305,9 +326,28 @@ class TemplateInstaller:
         for item in self.installed:
             print(f"  ✓ {item}")
 
+        if self.differs:
+            print("\n⚠ Kept, but not this release's copy:")
+            for item in self.differs:
+                print(f"  {item}")
+            print("  To replace one: rename yours, run this again, and copy your own changes back.")
+
+        senders = self.old_session_scripts()
+        if senders:
+            print("\n⚠ These scripts still use git add for every file, as the session scripts did up to v3.40.1:")
+            print("  each of those commits and sends every file in the folder at sign off, private files too.")
+            for item in senders:
+                print(f"  {item}")
+            print(f"  To replace them: phase 2 in {self.source / 'UPGRADING.md'}")
+
         print("\n🎉 CLI Agent Template installation complete!")
         print("\nNext steps:")
-        print("  1. Review CLAUDE.md for available commands")
+        if self.target / 'AGENTS.md' in self.written:
+            print("  1. Review AGENTS.md for available commands")
+        else:
+            level = 'minimal' if self.template == 'minimal' else 'standard'
+            print("  1. Your own AGENTS.md was kept, so it may not name the commands; copy what you want")
+            print(f"     from {self.source / 'templates' / level / 'AGENTS.md'}")
         print("  2. Say 'wake up' to your CLI agent to start")
         print("  3. Customize patterns as needed for your project")
 

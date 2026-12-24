@@ -13,21 +13,21 @@ This project uses CLI Agent Template (Standard) for comprehensive development wo
 ### Start Session (Wake Up)
 When user says "hey" or "wake up", immediately execute:
 - Read AGENTS.md (this file)
-- Run: `python3 scripts/aget_session_protocol.py wake`
+- Run: `python3 scripts/session_protocol.py wake`
 - Report project status with git, tests, and documentation info
 - End with "Ready for tasks."
 
 ### Save Work (Wind Down)
 When user says "save work" or "wind down", execute:
-- Run: `python3 scripts/aget_session_protocol.py wind-down`
-- Commit changes, save session state, run tests
-- Report "Session preserved."
+- Run: `python3 scripts/session_protocol.py wind-down`
+- It commits only the files staged with `git add`, saves session state and runs tests; everything else stays on this computer only
+- Report the script's warnings word for word, then "Session preserved."
 
 ### End Session (Sign Off)
 When user says "all done", "sync up", or "sign off", execute:
-- Run: `python3 scripts/aget_session_protocol.py sign-off`
-- Quick commit and push to remote
-- Report "Signed off."
+- Run: `python3 scripts/session_protocol.py sign-off`
+- It commits only the files staged with `git add` and pushes them; everything else stays on this computer only
+- Report the script's warnings word for word, then "Signed off."
 
 ## Housekeeping Commands
 

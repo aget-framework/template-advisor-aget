@@ -23,12 +23,13 @@ class CleanupProtocol:
     def __init__(self, project_path: Path = Path.cwd()):
         """Initialize cleanup protocol."""
         self.project_path = Path(project_path)
+        # Only what a tool makes again. Never logs, backups, drafts, editor settings, build, dist or out:
+        # a person may have written or kept those, and what this script deletes is gone.
         self.cleanup_patterns = {
             'python': [
                 '__pycache__',
                 '*.pyc',
                 '*.pyo',
-                '*.pyd',
                 '.Python',
                 'pip-log.txt',
                 'pip-delete-this-directory.txt',
@@ -37,9 +38,6 @@ class CleanupProtocol:
                 'htmlcov',
                 '.tox',
                 '*.egg-info',
-                'dist',
-                'build',
-                '*.egg',
                 '.mypy_cache',
                 '.ruff_cache'
             ],
@@ -51,32 +49,11 @@ class CleanupProtocol:
                 '.yarn-integrity',
                 '.cache',
                 '.parcel-cache',
-                '.next',
-                'out',
-                'dist',
-                'build'
+                '.next'
             ],
             'general': [
                 '.DS_Store',
-                'Thumbs.db',
-                '*~',
-                '*.swp',
-                '*.swo',
-                '*.log',
-                '*.tmp',
-                '*.temp',
-                '*.bak',
-                '*.backup',
-                '*.old'
-            ],
-            'ide': [
-                '.vscode',
-                '.idea',
-                '*.sublime-project',
-                '*.sublime-workspace',
-                '.project',
-                '.classpath',
-                '.settings'
+                'Thumbs.db'
             ]
         }
 
@@ -134,6 +111,8 @@ class CleanupProtocol:
         print(f"  📁 {len(result['directories_found'])} directories")
         print(f"  📄 {len(result['files_found'])} files")
         print(f"  💾 {self._format_size(result['space_to_free'])} to free")
+        for name in sorted([d + '/' for d in result['directories_found']] + result['files_found']):
+            print(f"     {name}")
 
         # Perform cleanup if not dry run
         if not dry_run:
@@ -250,7 +229,7 @@ def apply_pattern(project_path: Path = Path.cwd(), dry_run: bool = True) -> Dict
     has_python = any(project_path.glob("*.py"))
     has_js = (project_path / "package.json").exists()
 
-    categories = ['general', 'ide']
+    categories = ['general']
     if has_python:
         categories.append('python')
     if has_js:

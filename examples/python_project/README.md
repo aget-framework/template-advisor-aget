@@ -44,7 +44,7 @@ You: documentation check
 Agent: [Analyzes docs, gives grade B, suggests improvements]
 
 You: wind down
-Agent: [Commits changes, saves session notes, runs final tests]
+Agent: [Commits the files you staged, names the rest, saves session notes, runs final tests]
 ```
 
 ## Real-World Benefits

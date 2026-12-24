@@ -758,9 +758,10 @@ cd ~/github/my-{domain}-advisor-aget
 
 **Step 4: Verify CLAUDE.md symlink**
 ```bash
-ls -lh CLAUDE.md  # Should show: lrwxr-xr-x ... -> AGENTS.md
-readlink CLAUDE.md  # Should return: AGENTS.md
+ls -lh CLAUDE.md
+readlink CLAUDE.md
 ```
+The second command should print `AGENTS.md`.
 
 **Step 5: Run Contract Tests** (after Gate 2 implementation)
 ```bash

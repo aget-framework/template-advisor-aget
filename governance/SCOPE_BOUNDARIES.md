@@ -1,7 +1,7 @@
 # Advisor Template Scope Boundaries
 
 **Template**: template-advisor-aget
-**Version**: 3.40.1
+**Version**: 3.40.2
 **Date**: 2025-12-27
 
 ---

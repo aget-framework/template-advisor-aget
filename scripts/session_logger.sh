@@ -23,7 +23,7 @@ init_session() {
 
 EOF
 
-    echo "{\"start_time\": \"$(date -Iseconds)\", \"tools_used\": [], \"themes\": []}" > "$METADATA_FILE"
+    [ -e "$METADATA_FILE" ] || echo "{\"start_time\": \"$(date -Iseconds)\", \"tools_used\": [], \"themes\": []}" > "$METADATA_FILE"
     echo "📼 Session logging started: $SESSION_FILE"
 }
 
@@ -141,11 +141,8 @@ EOF
 EOF
     fi
 
-    # Commit session to git
-    git add "$SESSION_DIR"
-    git commit -m "Session log: $(date '+%Y-%m-%d %H:%M') - $musing_count musings, $commitment_count commitments"
-
-    echo "📼 Session ended and logged"
+    # Not committed: the folder can hold other sessions' files
+    echo "📼 Session ended and logged in $SESSION_DIR (not committed)"
 }
 
 # Main command handler
@@ -167,6 +164,6 @@ case "$1" in
         echo "  init           - Start new session"
         echo "  log TYPE TEXT  - Log interaction (type: user/assistant)"
         echo "  moment DESC    - Mark key moment"
-        echo "  end            - End session and commit"
+        echo "  end            - End session (does not commit)"
         ;;
 esac

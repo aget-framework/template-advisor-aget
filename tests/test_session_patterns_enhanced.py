@@ -327,11 +327,11 @@ class TestEnhancedSignOffProtocol(unittest.TestCase):
             }
 
             with patch('subprocess.run') as mock_run:
-                mock_run.return_value = MagicMock(returncode=0)
+                mock_run.return_value = MagicMock(returncode=0, stdout="file1\0file2\0file3\0")
 
                 protocol.execute()
 
-                # Check commit message includes file count
+                # Check commit message includes the count of staged files
                 commit_calls = [call for call in mock_run.call_args_list
                               if 'commit' in str(call)]
                 assert any('(3 files)' in str(call) for call in commit_calls)

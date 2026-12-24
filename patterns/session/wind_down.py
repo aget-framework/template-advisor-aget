@@ -4,10 +4,74 @@ Wind Down Protocol Pattern - Save work and end session gracefully.
 """
 
 import json
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, List
+
+
+# The same block stands in every session script, because each one also has to work when it is copied alone
+KEY_FILE = re.compile(r'(^|/)([^/]*\.env(\.[^/]*)?|\.env[^/]*|[^/]*\.pem|credentials\.json|\.netrc|id_(rsa|dsa|ecdsa|ed25519))(/|$)', re.I)
+# What the session scripts write themselves: no reason to warn anybody
+OWN_FILES = ['**/.session_state.json', '**/.session_state.backup', '**/.session_config.json', '**/.aget/.wind_down*']
+# Notes, written by the scripts or by the person: always named, but no warning
+NOTE_FILE = re.compile(r'(^|/)(SESSION_NOTES/(.*/)?|sessions/)session_[^/]*\.md$', re.I)
+
+
+def git(*args, cwd=None):
+    """Exit code and output of one git call; a file name may hold any character"""
+    try:
+        r = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, errors='replace', timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return 1, ''
+    return r.returncode, r.stdout
+
+
+def staged_files(cwd=None):
+    """Names of the staged files, or None when git cannot tell"""
+    code, out = git('diff', '--cached', '--name-only', '--no-renames', '-z', cwd=cwd)
+    return None if code else out.split('\0')[:-1]
+
+
+def is_key_file(name):
+    """A file that by its name holds a password or a private key"""
+    return bool(KEY_FILE.search(name)) and not name.lower().endswith(('.example', '.sample', '.template'))
+
+
+def short_list(names):
+    """At most twenty names, and how many more there are"""
+    return ', '.join(names[:20]) + (f" and {len(names) - 20} more" if len(names) > 20 else '')
+
+
+def say_left_behind(cwd=None):
+    """Name the person's changes that are in no commit. True when there are any, None when they are only session notes."""
+    where = ['--', ':(top)', *[f':(top,exclude,glob){p}' for p in OWN_FILES]]
+    code, out = git('status', '--porcelain', '-z', '--no-renames', *where, cwd=cwd)
+    if code:
+        print("⚠ Cannot read which files are not committed; run git status")
+        return True
+    # git names a new folder as one entry; look inside, so that a key file in it is named too
+    new = git('ls-files', '-z', '--others', '--exclude-standard', '--full-name', *where, cwd=cwd)[1].split('\0')
+    top = git('rev-parse', '--show-prefix', cwd=cwd)[1].strip() and ':/'
+    keys, notes, others = [], [], []
+    for name in [row[3:] for row in out.split('\0') if row]:
+        inside = [f for f in new if f and f.startswith(name)] if name.endswith('/') else []
+        inside = inside or [name]
+        keys += [f for f in inside if is_key_file(f)]
+        rest = [f for f in inside if not is_key_file(f)]
+        if rest and all(NOTE_FILE.search(f) for f in rest):
+            notes += rest
+        elif rest:
+            others.append(top + name)
+    if others:
+        print(f"⚠ Not committed, only on this disk: {short_list(others)}")
+        print("  To commit: git add <file>, then run this again")
+    if keys:
+        print(f"⚠ Not committed, and best kept out of Git: {short_list(keys)}")
+    if notes:
+        print(f"  Session notes, not committed: {short_list(notes)}")
+    return True if others or keys else None if notes else False
 
 
 class WindDownProtocol:
@@ -71,9 +135,14 @@ class WindDownProtocol:
             commit_result = self._commit_changes(git_status['changes'])
             result['actions'].append(commit_result)
             if commit_result['success']:
-                print(f"{self._green()}✓ Changes committed{self._reset()}")
-            else:
-                print(f"{self._yellow()}⚠ Could not commit: {commit_result.get('reason')}{self._reset()}")
+                print(f"{self._green()}✓ Committed: {', '.join(commit_result['files'])}{self._reset()}")
+            left = say_left_behind(self.project_path)
+            if not commit_result['success']:
+                if commit_result.get('reason') == 'no files are staged' and not left:
+                    if left is not None:
+                        print(f"{self._green()}✓ No uncommitted changes{self._reset()}")
+                else:
+                    print(f"{self._yellow()}⚠ Nothing committed: {commit_result.get('reason')}{self._reset()}")
         else:
             print(f"{self._green()}✓ No uncommitted changes{self._reset()}")
             result['actions'].append({'action': 'git_commit', 'success': True, 'reason': 'no changes'})
@@ -194,7 +263,8 @@ class WindDownProtocol:
                 cwd=self.project_path,
                 capture_output=True,
                 text=True,
-                timeout=2
+                errors='replace',
+                timeout=30
             )
 
             if result.returncode != 0:
@@ -218,13 +288,22 @@ class WindDownProtocol:
     def _commit_changes(self, changes: List[str]) -> Dict[str, Any]:
         """Commit uncommitted changes."""
         try:
-            # Stage all changes
-            subprocess.run(
-                ['git', 'add', '-A'],
+            # Commit only what the person staged; never add a file for them
+            staged = subprocess.run(
+                ['git', 'diff', '--cached', '--name-only', '--no-renames', '-z'],
                 cwd=self.project_path,
                 capture_output=True,
-                timeout=2
-            )
+                text=True,
+                errors='replace',
+                timeout=30,
+                check=True
+            ).stdout.split('\0')[:-1]
+            if not staged:
+                return {
+                    'action': 'git_commit',
+                    'success': False,
+                    'reason': 'no files are staged'
+                }
 
             # Generate commit message
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -236,14 +315,17 @@ class WindDownProtocol:
                 cwd=self.project_path,
                 capture_output=True,
                 text=True,
-                timeout=5
+                errors='replace',
+                timeout=60
             )
 
             return {
                 'action': 'git_commit',
                 'success': result.returncode == 0,
+                'reason': 'run git commit to see why',
                 'message': message,
-                'changes_count': len(changes)
+                'files': staged,
+                'changes_count': len(staged)
             }
 
         except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
@@ -284,7 +366,8 @@ class WindDownProtocol:
 *Auto-generated by wind down protocol*
 """
 
-            note_file.write_text(content)
+            with open(note_file, 'a') as f:  # a second run in the same minute must not replace a note
+                f.write(content)
 
             return {
                 'action': 'session_notes',
