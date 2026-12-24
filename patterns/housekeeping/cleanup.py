@@ -3,9 +3,18 @@
 Cleanup Pattern - Remove temporary files, caches, and build artifacts.
 """
 
+import os
 import shutil
 from pathlib import Path
 from typing import Dict, Any, List, Tuple
+
+# Kept whatever a cleanup pattern says, with everything inside. README.md, "Exclusion Lists", gives the same list.
+PROTECTED_DIRS = (
+    '.git', 'node_modules', 'venv', '.venv', 'env',
+    '.aget', 'data', 'knowledge', 'sessions', 'SESSION_NOTES', 'workspace',
+)
+# A folder holding one of these is a virtual environment, whatever its name.
+VIRTUAL_ENV_MARKERS = ('pyvenv.cfg', 'conda-meta')
 
 
 class CleanupProtocol:
@@ -35,7 +44,6 @@ class CleanupProtocol:
                 '.ruff_cache'
             ],
             'javascript': [
-                'node_modules',
                 'npm-debug.log*',
                 'yarn-debug.log*',
                 'yarn-error.log*',
@@ -137,10 +145,31 @@ class CleanupProtocol:
             print(f"\n✅ Cleaned {cleaned} items")
             result['status'] = 'cleaned'
         else:
-            print(f"\nℹ️ Run without --dry-run to clean these items")
+            print(f"\nℹ️ Run with --no-dry-run to delete these items")
             result['status'] = 'preview'
 
         return result
+
+    def _is_protected(self, item: Path) -> bool:
+        """True if the item is protected, lies inside something protected, or is a folder with such a thing inside."""
+        path = self.project_path
+        for part in item.relative_to(self.project_path).parts:
+            path = path / part
+            if self._protected_name(part):
+                return True
+            if any(os.path.exists(path / marker) for marker in VIRTUAL_ENV_MARKERS):
+                return True
+        if not item.is_dir():
+            return False
+        return any(self._protected_name(name) or name in VIRTUAL_ENV_MARKERS
+                   for _, dirs, files in os.walk(item) for name in dirs + files)
+
+    @staticmethod
+    def _protected_name(name: str) -> bool:
+        """Case is ignored: on macOS and Windows "Data/" and "data/" can be the same folder."""
+        lowered = name.casefold()
+        return (lowered in {p.casefold() for p in PROTECTED_DIRS}
+                or lowered == '.env' or lowered.startswith(('.env.', '.env~', '.env-', '.env_')))
 
     def _scan_category(self, category: str, patterns: List[str]) -> List[Tuple[Path, int]]:
         """Scan for files matching patterns in a category."""
@@ -151,13 +180,13 @@ class CleanupProtocol:
             if not any(c in pattern for c in ['*', '?', '[']):
                 # It's a specific directory name
                 for item in self.project_path.rglob(pattern):
-                    if item.is_dir():
+                    if item.is_dir() and not self._is_protected(item):
                         size = self._get_dir_size(item)
                         found.append((item, size))
             else:
                 # It's a glob pattern
                 for item in self.project_path.rglob(pattern):
-                    if item.is_file():
+                    if item.is_file() and not self._is_protected(item):
                         size = item.stat().st_size
                         found.append((item, size))
 

@@ -87,12 +87,16 @@ def clean(dry_run=True):
 3. **Reorganize** - Spring clean (explicit approval)
 
 ### Exclusion Lists
-Protected files and directories:
+`cleanup.py` never deletes these, or anything inside them, in any mode:
 - `.git/`
-- `.env`
-- `node_modules/` (handled separately)
-- `venv/` and virtual environments
-- User data directories
+- `.env` and its copies (`.env.*`, `.env~`, `.env-*`, `.env_*`)
+- `node_modules/` (your package manager handles it)
+- `venv/`, `.venv/`, `env/` and any other virtual environment
+- User data directories: `.aget/`, `data/`, `knowledge/`, `sessions/`, `SESSION_NOTES/`, `workspace/`
+
+Names are matched without regard to case. A folder that matches a cleanup pattern is not removed as a whole if
+anything on this list is inside it. Run `cleanup.py` from the project root: protection is judged on the paths below
+the folder it runs in. To protect another folder, add its name to `PROTECTED_DIRS` in `cleanup.py` and to the list above.
 
 ## Configuration
 

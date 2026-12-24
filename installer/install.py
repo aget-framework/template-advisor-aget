@@ -4,7 +4,6 @@ CLI Agent Template Installer
 Installs patterns and templates into target projects
 """
 
-import os
 import sys
 import shutil
 import argparse
@@ -21,6 +20,7 @@ class TemplateInstaller:
         self.template = template
         self.dry_run = dry_run
         self.installed = []
+        self.written = set()  # files this run created; only these may be replaced or appended to
 
     def install(self):
         """Main installation process"""
@@ -146,6 +146,11 @@ class TemplateInstaller:
             print(f"  ⚠ Source not found: {source.name}")
             return
 
+        if (target.exists() or target.is_symlink()) and target not in self.written:
+            hint = f" (the template's copy is {source.relative_to(self.source)})" if merge else ""
+            print(f"  Kept yours, not replaced: {target.relative_to(self.target.parent)}{hint}")
+            return
+
         action = "Would copy" if self.dry_run else "Copying"
 
         if target.exists() and merge:
@@ -167,20 +172,21 @@ class TemplateInstaller:
             if customize:
                 self.customize_file(target)
 
+        self.written.add(target)
         self.installed.append(str(target.relative_to(self.target)))
 
     def copy_directory(self, source, target):
-        """Copy entire directory"""
+        """Copy a directory file by file, so every file the project already has is kept"""
         if not source.exists():
             return
 
-        action = "Would copy" if self.dry_run else "Copying"
-        print(f"  {action} directory: {source.name} -> {target.relative_to(self.target.parent)}")
+        if target.is_symlink():
+            print(f"  Kept yours, not replaced: {target.relative_to(self.target.parent)} (a link)")
+            return
 
-        if not self.dry_run:
-            if target.exists():
-                shutil.rmtree(target)
-            shutil.copytree(source, target)
+        for item in sorted(source.rglob('*')):
+            if item.is_file() and '__pycache__' not in item.parts:
+                self.copy_file(item, target / item.relative_to(source))
 
         self.installed.append(str(target.relative_to(self.target)))
 
@@ -195,14 +201,14 @@ class TemplateInstaller:
     def create_symlink(self, source_name, link_name):
         """Create symlink for backward compatibility"""
         link_path = self.target / link_name
+        if link_path.exists() or link_path.is_symlink():
+            print(f"  Kept yours, not replaced: {link_name}")
+            return
+
         action = "Would create" if self.dry_run else "Creating"
         print(f"  {action} symlink: {link_name} -> {source_name}")
 
         if not self.dry_run:
-            # Remove existing file/link if it exists
-            if link_path.exists() or link_path.is_symlink():
-                link_path.unlink()
-
             # Create symlink
             try:
                 link_path.symlink_to(source_name)
@@ -271,6 +277,10 @@ class TemplateInstaller:
         if self.template == 'advanced':
             config['patterns']['recovery'] = {'version': '1.0.0', 'installed': True}
             config['patterns']['documentation'] = {'version': '1.0.0', 'installed': True}
+
+        if config_path.exists() or config_path.is_symlink():
+            print("\nKept yours, not replaced: .cli-agent.yaml")
+            return
 
         action = "Would create" if self.dry_run else "Creating"
         print(f"\n{action} configuration: .cli-agent.yaml")

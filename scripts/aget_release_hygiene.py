@@ -293,39 +293,25 @@ class HygieneChecker:
             if not dry_run:
                 shutil.rmtree(pytest_cache, ignore_errors=True)
 
-        # Clean artifacts
-        artifact_patterns = ["*.moved", "*.backup", "*.original", "*.old"]
-        for pattern in artifact_patterns:
-            for file in self.root.rglob(pattern):
-                action = f"Remove {file.relative_to(self.root)}"
-                actions.append(action)
-                if not dry_run:
-                    file.unlink(missing_ok=True)
-
-        # Remove session artifacts
-        session_items = [
-            ".session_state.json",
-            ".session_state.backup",
-            "SESSION_NOTES",
-            "sessions",
-            "workspace",
-            "products"
-        ]
-        for item in session_items:
-            path = self.root / item
-            if path.exists():
-                action = f"Remove {item}"
-                actions.append(action)
-                if not dry_run:
-                    if path.is_dir():
-                        shutil.rmtree(path, ignore_errors=True)
-                    else:
-                        path.unlink(missing_ok=True)
+        # A person's files are listed, never removed: nothing here can tell a
+        # leftover from a record someone needs.
+        kept = [p for pattern in ("*.moved", "*.backup", "*.original", "*.old")
+                for p in self.root.rglob(pattern)]
+        kept += [self.root / item for item in (
+            ".session_state.json", ".session_state.backup",
+            "SESSION_NOTES", "sessions", "workspace", "products",
+        ) if (self.root / item).exists()]
+        for path in kept:
+            print(f"Not removed (check, then remove by hand): {path.relative_to(self.root)}")
 
         # Move test files to tests/
         tests_dir = self.root / "tests"
         if tests_dir.exists():
             for test_file in self.root.glob("test_*.py"):
+                dest = tests_dir / test_file.name
+                if dest.exists() or dest.is_symlink():
+                    print(f"Not moved (tests/{test_file.name} already exists): {test_file.name}")
+                    continue
                 action = f"Move {test_file.name} to tests/"
                 actions.append(action)
                 if not dry_run:
@@ -360,7 +346,7 @@ def main():
     parser.add_argument(
         "--fix",
         action="store_true",
-        help="Automatically fix issues (removes artifacts)"
+        help="Remove rebuildable caches and move stray test files; other files are only listed"
     )
     parser.add_argument(
         "--ci",

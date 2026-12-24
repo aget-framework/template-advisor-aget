@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `patterns/housekeeping/cleanup.py`: `--no-dry-run` deleted folders and files that its README calls protected, such as `node_modules/`, `.env` backups, and log files, backup files and `dist` or `build` folders inside data folders and virtual environments. These are now kept, and a folder with protected content inside it is no longer removed as a whole. If you ran an earlier release, check for missing files.
+- `scripts/aget_release_hygiene.py`: `--fix` deleted `sessions/`, `workspace/`, `products/`, `SESSION_NOTES`, session state files and every `*.backup`, `*.old`, `*.original` and `*.moved` file without asking. These are now listed and never removed. A stray test file is no longer moved over a file of the same name.
+- `installer/install.py`: installing into a project that already had files replaced its `AGENTS.md`, `CLAUDE.md`, scripts and `.cli-agent.yaml`, and `--template advanced` also removed its `scripts/recovery/` and `scripts/documentation/` folders. Files the project already has are now kept and listed, including an existing `Makefile`, which is no longer appended to. Running the installer again no longer updates files already there; remove a file first to get the new copy.
+
+Releases up to and including v3.40.1 have these faults.
+
 ## [3.40.1] - 2026-12-23
 
 ### Changed
