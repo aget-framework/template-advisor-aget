@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.41.0] - 2026-12-28
+
+### Changed
+
+- The close skill (`aget-close-session` 1.1.0): `--time-box`, `--retro` and `--observations` have one written meaning.
+- Advanced the template's framework version from v3.40.2 to v3.41.0.
+
+For framework changes, see the [core v3.41.0 release notes](https://github.com/aget-framework/aget/blob/v3.41.0/release-notes/v3.41.0.md).
+
 ## [3.40.2] - 2026-12-24
 
 ### Changed
