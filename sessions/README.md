@@ -33,7 +33,7 @@ This directory contains session notes and handoff documentation.
 | Work Completed | What was accomplished |
 | Decisions Made | Key decisions and rationale |
 | Blocked Items | What couldn't be completed and why |
-| Next Actions | What needs to happen next |
+| Pending Work | What needs to happen next |
 
 ### HANDOFF Content
 

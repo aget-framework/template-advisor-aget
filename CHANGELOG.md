@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.41.1] - 2026-12-29
+
+### Fixed
+
+- Wind down and the close skill ask for open steps as bullets under `## Pending Work`, which wake-up shows, and for the reason of each decision; wind down also counts the person's own steps and uncommitted work.
+- Wake-up lists the open goals of `governance/GOALS.md` (`scripts/wake_up.py`).
+- `sessions/README.md` calls the section "Pending Work".
+
+### Changed
+
+- Advanced the template's framework version from v3.41.0 to v3.41.1.
+
+For framework changes, see the [core v3.41.1 release notes](https://github.com/aget-framework/aget/blob/v3.41.1/release-notes/v3.41.1.md).
+
 ## [3.41.0] - 2026-12-28
 
 ### Changed
